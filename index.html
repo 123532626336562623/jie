@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0a10" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="刘仁杰 · 新疆大学交通工程准大一学生 · 高考569分 · 持续探索 · 乐于创造 · 拥抱挑战" />
+  <title>刘仁杰 · 交互式个人主页</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* ===== 全局重置 & 基础 ===== */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg-dark: #0d0a10;
+      --gold-light: #f0d5b0;
+      --gold-mid: #dbaa7a;
+      --gold-deep: #b5835a;
+      --text-main: #f0ece4;
+      --text-sub: #cdbcae;
+      --text-muted: #b09a88;
+      --text-dim: #8a7a6c;
+      --card-bg: rgba(20, 16, 24, 0.75);
+      --card-border: rgba(200, 150, 120, 0.15);
+      --chip-bg: #2a2228;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+      position: relative;
+      min-height: 100vh;
+      min-height: 100dvh;
+      line-height: 1.6;
+    }
+
+    /* 背景图（JS 检测加载后启用，避免移动端首屏卡顿） */
+    body.bg-loaded {
+      background: url('背景.jpg') center / cover fixed no-repeat, var(--bg-dark);
+    }
+
+    /* 半透明遮罩 */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* 丁达尔光效 */
+    #tyndall-effect {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 2;
+      background:
+        radial-gradient(ellipse at 12% 8%, rgba(255, 235, 200, 0.25) 0%, transparent 50%),
+        radial-gradient(ellipse at 35% 20%, rgba(255, 210, 170, 0.12) 0%, transparent 45%),
+        radial-gradient(ellipse at 65% 50%, rgba(255, 200, 160, 0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 85% 75%, rgba(255, 190, 150, 0.06) 0%, transparent 45%),
+        linear-gradient(135deg, rgba(255, 240, 210, 0.10) 0%, transparent 25%),
+        linear-gradient(115deg, rgba(255, 220, 180, 0.07) 0%, transparent 30%);
+      mix-blend-mode: screen;
+      animation: tyndallMove 22s ease-in-out infinite alternate;
+      will-change: transform, opacity;
+    }
+    @keyframes tyndallMove {
+      0% { transform: scale(1) rotate(-1deg) translateX(0); opacity: 0.9; }
+      100% { transform: scale(1.06) rotate(1.5deg) translateX(20px); opacity: 1; }
+    }
+
+    /* 滚动进度条 */
+    #progress-bar {
+      position: fixed;
+      top: 0; left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      z-index: 9999;
+      transition: width 0.08s linear;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+    }
+
+    /* 粒子 Canvas */
+    #particles-canvas {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0.6;
+    }
+
+    /* 飘落枫叶 */
+    .falling-leaves {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 5;
+      overflow: hidden;
+    }
+    .falling-leaves span {
+      position: absolute;
+      top: -10%;
+      display: block;
+      font-size: 2.2rem;
+      animation: leafFall linear infinite;
+      opacity: 0.85;
+      transform-origin: center;
+      will-change: transform, opacity;
+      user-select: none;
+      text-shadow: 0 0 15px rgba(200, 120, 50, 0.3);
+    }
+    @keyframes leafFall {
+      0% { transform: translateY(0) rotate(0deg) scale(1); opacity: 0.9; }
+      100% { transform: translateY(115vh) rotate(720deg) scale(0.2); opacity: 0.1; }
+    }
+
+    /* 静态枫叶装饰 */
+    .leaf-deco {
+      position: absolute;
+      font-size: 2.4rem;
+      opacity: 0.15;
+      pointer-events: none;
+      animation: leafFloat 20s infinite alternate ease-in-out;
+      user-select: none;
+    }
+    @keyframes leafFloat {
+      0% { transform: translate(0, 0) rotate(0deg) scale(1); }
+      100% { transform: translate(40px, -30px) rotate(30deg) scale(1.1); }
+    }
+
+    /* 主内容 */
+    .content-wrapper { position: relative; z-index: 10; }
+
+    /* 打字机光标 */
+    .cursor-blink { animation: blink 0.9s step-end infinite; }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* 卡片渐入 */
+    .card-animate {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .card-animate.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .no-js .card-animate {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* 玻璃卡片 */
+    .glass-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.6);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    /* 彩带 Canvas */
+    #confetti-canvas {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 9998;
+    }
+
+    /* 气泡反馈 */
+    .toast-bubble {
+      position: fixed;
+      bottom: calc(30px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: rgba(20, 16, 24, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(200, 150, 120, 0.2);
+      border-radius: 16px;
+      padding: 14px 28px;
+      color: var(--text-main);
+      font-size: 15px;
+      font-weight: 500;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 9999;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: calc(100% - 32px);
+    }
+    .toast-bubble.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ===== 响应式 ===== */
+
+    /* 平板及以下 */
+    @media (max-width: 768px) {
+      #particles-canvas { opacity: 0.45; }
+      .leaf-deco { opacity: 0.1; }
+    }
+
+    /* 手机端 */
+    @media (max-width: 640px) {
+      .glass-card {
+        border-radius: 18px;
+        padding: 20px 16px !important;
+      }
+      .leaf-deco { display: none; }
+      #particles-canvas { opacity: 0.35; }
+      .falling-leaves span { font-size: 1.4rem; }
+      .toast-bubble {
+        font-size: 13px;
+        padding: 12px 20px;
+        white-space: normal;
+        text-align: center;
+      }
+    }
+
+    /* 超小屏（SE / 折叠屏） */
+    @media (max-width: 380px) {
+      .glass-card { padding: 16px 12px !important; border-radius: 14px; }
+      #particles-canvas { opacity: 0.25; }
+      .falling-leaves { display: none; }
+    }
+
+    /* 尊重减少动画偏好 */
+    @media (prefers-reduced-motion: reduce) {
+      #tyndall-effect { animation: none; }
+      .falling-leaves span { animation-duration: 60s; }
+      .leaf-deco { animation: none; }
+      .card-animate { transition: opacity 0.3s ease; transform: none; }
+    }
+
+    /* 触摸优化：消除移动端点击延迟与双击缩放 */
+    button, a, [role="button"] {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 防止长文本溢出 */
+    p, li, span { word-break: break-word; overflow-wrap: break-word; }
+
+    .no-transition { transition: none !important; }
+  </style>
+
+  <!-- 无 JS 降级 -->
+  <noscript>
+    <style>
+      .card-animate { opacity: 1 !important; transform: none !important; }
+    </style>
+  </noscript>
+</head>
+<body>
+  <script>
+    document.documentElement.classList.remove('no-js');
+    // 检测微信浏览器
+    if (/MicroMessenger/i.test(navigator.userAgent)) {
+      document.documentElement.classList.add('is-wechat');
+    }
+  </script>
+
+  <canvas id="particles-canvas"></canvas>
+  <div class="falling-leaves" aria-hidden="true"></div>
+  <div id="tyndall-effect"></div>
+  <div id="progress-bar"></div>
+  <canvas id="confetti-canvas"></canvas>
+  <div id="toast-bubble" class="toast-bubble"></div>
+
+  <div class="content-wrapper">
+
+    <!-- HERO 首屏 -->
+    <section class="flex items-center justify-center px-6 py-20 hero-gradient relative overflow-hidden"
+             style="min-height:100vh;min-height:-webkit-fill-available;min-height:100dvh;padding-top:calc(80px + var(--safe-top));">
+      <span class="leaf-deco" style="top:8%;left:4%;font-size:3.6rem;animation-duration:18s;">🍁</span>
+      <span class="leaf-deco" style="bottom:12%;right:6%;font-size:3rem;animation-duration:24s;animation-delay:6s;">🍂</span>
+      <span class="leaf-deco" style="top:40%;right:12%;font-size:2.8rem;animation-duration:22s;animation-delay:3s;">🍁</span>
+      <span class="leaf-deco" style="bottom:30%;left:8%;font-size:3.2rem;animation-duration:26s;animation-delay:9s;">🍂</span>
+
+      <div class="max-w-4xl mx-auto text-center relative z-10">
+        <div class="mb-6 inline-block">
+          <img src="头像.jpg" alt="刘仁杰头像"
+               class="w-24 h-24 sm:w-28 sm:h-28 md:w-36 md:h-36 rounded-full object-cover border-2 border-[#b5835a] shadow-[0_0_40px_rgba(180,120,70,0.2)] mx-auto"
+               loading="eager" width="144" height="144" />
+        </div>
+
+        <h1 class="font-bold tracking-tight mb-3"
+            style="font-size:clamp(2.2rem,9vw,4.5rem);background:linear-gradient(135deg,#f0d5b0,#dbaa7a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
+          刘仁杰
+        </h1>
+
+        <div class="text-[#cdbcae] font-light mt-2 h-8 sm:h-10 md:h-12 flex items-center justify-center gap-1"
+             style="font-size:clamp(0.95rem,4.5vw,1.5rem);">
+          <span id="typewriter-text" class="inline-block"></span>
+          <span class="cursor-blink inline-block w-0.5 h-5 md:h-6 bg-[#dbaa7a]"></span>
+        </div>
+
+        <p class="text-[#b09a88] max-w-xl mx-auto mt-5 leading-relaxed"
+           style="font-size:clamp(0.78rem,3.5vw,1rem);">
+          新疆大学 · 交通工程 准大一 · 高考 569 分
+          <span class="block mt-1 text-[#8a7a6c]"
+                style="font-size:clamp(0.7rem,3vw,0.875rem);">持续探索 · 乐于创造 · 拥抱挑战</span>
+        </p>
+
+        <div class="mt-8 flex flex-wrap justify-center gap-3 sm:gap-4">
+          <button id="btn-greet"
+                  class="rounded-full bg-gradient-to-r from-[#d4a373] to-[#b5835a] text-[#0d0a10] font-semibold shadow-lg hover:shadow-[#b5835a]/30 transition-all duration-300 hover:scale-105 active:scale-95"
+                  style="padding:12px 28px;font-size:clamp(0.8rem,3.5vw,1rem);min-height:44px;">
+            👋 打个招呼
+          </button>
+          <button id="btn-copy-email"
+                  class="rounded-full border border-[#b5835a]/40 text-[#d5c8bc] font-medium hover:bg-[#b5835a]/10 transition-all duration-300 hover:scale-105 active:scale-95"
+                  style="padding:12px 28px;font-size:clamp(0.8rem,3.5vw,1rem);min-height:44px;">
+            📧 复制邮箱
+          </button>
+        </div>
+
+        <div class="absolute bottom-8 left-1/2 -translate-x-1/2 text-[#6a5a4c] text-xs tracking-widest animate-bounce">
+          <span class="block">SCROLL</span>
+          <span class="block text-xl">↓</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 内容卡片区 -->
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 pb-24 space-y-8 sm:space-y-12"
+         style="padding-bottom:calc(96px + var(--safe-bottom));">
+
+      <!-- 教育背景 -->
+      <section class="card-animate" data-delay="0">
+        <div class="glass-card p-6 sm:p-8 md:p-10">
+          <div class="flex items-center gap-3 mb-5">
+            <span class="text-2xl">🎓</span>
+            <h2 class="font-semibold text-[#f0e6da]"
+                style="font-size:clamp(1.1rem,5vw,1.5rem);">教育背景</h2>
+          </div>
+          <div class="flex flex-wrap justify-between items-start gap-2">
+            <div>
+              <p class="font-medium text-[#f0e6da]"
+                 style="font-size:clamp(0.95rem,4vw,1.25rem);">新疆大学 · 交通工程 本科（准大一）</p>
+              <p class="text-sm text-[#b09a88] mt-1">2026.09 – 2030.06（预期）</p>
+            </div>
+            <span class="text-xs sm:text-sm text-[#8a7a6c] bg-[#2a2228] px-3 sm:px-4 py-1.5 rounded-full">高中阶段 2023–2026</span>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2 sm:gap-3"
+               style="font-size:clamp(0.75rem,3.2vw,0.875rem);">
+            <span class="bg-[#2a2228]/60 px-3 sm:px-4 py-1.5 rounded-full text-[#cdbcae]">📚 高考总分 <strong class="text-[#f0d5b0]">569</strong>/750</span>
+            <span class="bg-[#2a2228]/60 px-3 sm:px-4 py-1.5 rounded-full text-[#cdbcae]">🧪 理科综合 252</span>
+            <span class="bg-[#2a2228]/60 px-3 sm:px-4 py-1.5 rounded-full text-[#cdbcae]">🏅 多次校级"优秀班干部"</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 专业技能 -->
+      <section class="card-animate" data-delay="0.1">
+        <div class="glass-card p-6 sm:p-8 md:p-10">
+          <div class="flex items-center gap-3 mb-5">
+            <span class="text-2xl">🛠️</span>
+            <h2 class="font-semibold text-[#f0e6da]"
+                style="font-size:clamp(1.1rem,5vw,1.5rem);">专业技能</h2>
+          </div>
+          <div class="flex flex-wrap gap-2 sm:gap-3"
+               style="font-size:clamp(0.75rem,3.2vw,0.875rem);">
+            <span class="px-3 sm:px-4 py-2 bg-[#2a2228] border border-[#3a3238] rounded-full text-[#dacfc4]">
+              <strong class="text-[#eddccb]">办公软件</strong> PowerPoint（熟练）、AI（基础）、Word/Excel
+            </span>
+            <span class="px-3 sm:px-4 py-2 bg-[#2a2228] border border-[#3a3238] rounded-full text-[#dacfc4]">
+              <strong class="text-[#eddccb]">设计工具</strong> Canva、Photoshop 基础
+            </span>
+            <span class="px-3 sm:px-4 py-2 bg-[#2a2228] border border-[#3a3238] rounded-full text-[#dacfc4]">
+              <strong class="text-[#eddccb]">语言</strong> 中文（母语）· 英语（CET-4 备考中）
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 学生工作 -->
+      <section class="card-animate" data-delay="0.2">
+        <div class="glass-card p-6 sm:p-8 md:p-10">
+          <div class="flex items-center gap-3 mb-5">
+            <span class="text-2xl">💼</span>
+            <h2 class="font-semibold text-[#f0e6da]"
+                style="font-size:clamp(1.1rem,5vw,1.5rem);">学生工作 / 实践</h2>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <div class="flex flex-wrap justify-between items-baseline gap-1">
+                <span class="font-medium text-[#f0e6da]"
+                      style="font-size:clamp(0.95rem,4vw,1.125rem);">班级学生干部</span>
+                <span class="text-xs sm:text-sm text-[#8a7a6c]">中学阶段 · 2023.09 – 2026.06</span>
+              </div>
+              <ul class="mt-3 space-y-2 text-[#d5c8bc] leading-relaxed list-none pl-0"
+                  style="font-size:clamp(0.78rem,3.3vw,1rem);">
+                <li class="relative pl-5 before:content-['▹'] before:absolute before:left-0 before:text-[#b5835a]">
+                  长期担任班级课代表及生活委员，负责日常作业统筹、班级物资管理与活动组织，协助老师维持教学秩序。
+                </li>
+                <li class="relative pl-5 before:content-['▹'] before:absolute before:left-0 before:text-[#b5835a]">
+                  牵头制定班级值日与考勤制度，有效提升班级整体纪律风貌，所在班级多次获评校级"文明班级"。
+                </li>
+                <li class="relative pl-5 before:content-['▹'] before:absolute before:left-0 before:text-[#b5835a]">
+                  参与策划并执行多场年级大型活动（运动会、元旦晚会等），锻炼了组织协调与团队沟通能力。
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 获奖与证书 -->
+      <section class="card-animate" data-delay="0.3">
+        <div class="glass-card p-6 sm:p-8 md:p-10">
+          <div class="flex items-center gap-3 mb-5">
+            <span class="text-2xl">🏆</span>
+            <h2 class="font-semibold text-[#f0e6da]"
+                style="font-size:clamp(1.1rem,5vw,1.5rem);">获奖与证书</h2>
+          </div>
+          <div class="flex flex-wrap gap-2 sm:gap-3"
+               style="font-size:clamp(0.75rem,3.2vw,0.875rem);">
+            <span class="px-3 sm:px-4 py-2 bg-[#2a2228] border border-[#3a3238] rounded-full text-[#d5c8bc]">
+              🏅 <strong class="text-[#e0c8b0]">校级优秀班干部</strong>（多次）
+            </span>
+            <span class="px-3 sm:px-4 py-2 bg-[#2a2228] border border-[#3a3238] rounded-full text-[#d5c8bc]">
+              📊 <strong class="text-[#e0c8b0]">阿里巴巴达摩院人工智能训练师</strong> 认证
+            </span>
+          </div>
+
+          <div class="mt-6 flex flex-wrap gap-4 sm:gap-6 items-start">
+            <div>
+              <img src="证书.jpg" alt="人工智能训练师认证证书"
+                   class="w-full max-w-[180px] sm:max-w-[200px] md:max-w-[240px] rounded-xl border border-[#3a3238] shadow-lg hover:shadow-[#b5835a]/10 transition-all duration-300 hover:scale-[1.02]"
+                   loading="lazy" width="240" height="auto" />
+              <p class="text-xs text-[#8a7a6c] mt-2">📄 个人作品集 · 第一张（示例）</p>
+            </div>
+            <div class="flex-1 min-w-[140px] bg-[#1a1420] rounded-xl p-4 sm:p-5 border border-[#2a2228]">
+              <p class="text-sm text-[#cdb8a8] font-medium mb-3">📌 其他荣誉</p>
+              <ul class="space-y-1.5 text-sm text-[#b09a88] list-none pl-0"
+                  style="font-size:clamp(0.75rem,3.2vw,0.875rem);">
+                <li class="relative pl-4 before:content-['•'] before:absolute before:left-0 before:text-[#b5835a]">校运动会男子接力亚军</li>
+                <li class="relative pl-4 before:content-['•'] before:absolute before:left-0 before:text-[#b5835a]">社区志愿服务"优秀青年志愿者"</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 联系 -->
+      <section class="card-animate" data-delay="0.4">
+        <div class="glass-card p-6 sm:p-8 md:p-10 text-center">
+          <div class="flex items-center justify-center gap-3 mb-5">
+            <span class="text-2xl">📬</span>
+            <h2 class="font-semibold text-[#f0e6da]"
+                style="font-size:clamp(1.1rem,5vw,1.5rem);">保持联系</h2>
+          </div>
+          <div class="flex flex-wrap justify-center gap-x-6 sm:gap-x-8 gap-y-3 text-[#cdbcae]"
+               style="font-size:clamp(0.8rem,3.5vw,1rem);">
+            <span>📱 微信：<strong class="text-[#f0d5b0]">LDHS40024301</strong></span>
+            <span>✉️ <strong class="text-[#f0d5b0]">2175679295@qq.com</strong></span>
+            <span>📞 <strong class="text-[#f0d5b0]">18008326153</strong></span>
+          </div>
+          <div class="flex flex-wrap justify-center gap-4 sm:gap-6 mt-4 text-[#8a7a6c]"
+               style="font-size:clamp(0.75rem,3.2vw,0.875rem);">
+            <a href="#" class="hover:text-[#dbaa7a] transition-colors border-b border-transparent hover:border-[#dbaa7a]/30">🔗 LinkedIn</a>
+            <a href="#" class="hover:text-[#dbaa7a] transition-colors border-b border-transparent hover:border-[#dbaa7a]/30">🐙 GitHub</a>
+            <span>📍 新疆 · 乌鲁木齐</span>
+          </div>
+          <div class="mt-6 flex flex-wrap justify-center gap-3 sm:gap-4">
+            <button id="btn-greet-2"
+                    class="rounded-full bg-gradient-to-r from-[#d4a373] to-[#b5835a] text-[#0d0a10] font-semibold shadow-lg hover:shadow-[#b5835a]/30 transition-all duration-300 hover:scale-105 active:scale-95"
+                    style="padding:10px 24px;font-size:clamp(0.78rem,3.2vw,0.875rem);min-height:44px;">
+              👋 打个招呼
+            </button>
+            <button id="btn-copy-email-2"
+                    class="rounded-full border border-[#b5835a]/40 text-[#d5c8bc] font-medium hover:bg-[#b5835a]/10 transition-all duration-300 hover:scale-105 active:scale-95"
+                    style="padding:10px 24px;font-size:clamp(0.78rem,3.2vw,0.875rem);min-height:44px;">
+              📧 复制邮箱
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div class="text-center text-xs text-[#5a4a3c] pt-4 border-t border-[#1a1420]"
+           style="padding-bottom:var(--safe-bottom);">
+        更新：2026年8月 · 移动端优化 · 微信兼容
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- JavaScript -->
+  <!-- ============================================================ -->
+  <script>
+    (function() {
+      'use strict';
+
+      var isMobile = window.innerWidth < 768;
+      var isWechat = /MicroMessenger/i.test(navigator.userAgent);
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      // 延迟加载背景图，避免移动端首屏卡顿
+      var bgImg = new Image();
+      bgImg.onload = function() { document.body.classList.add('bg-loaded'); };
+      bgImg.src = '背景.jpg';
+
+      // 1. 滚动进度条（节流）
+      var progressBar = document.getElementById('progress-bar');
+      var scrollTicking = false;
+      window.addEventListener('scroll', function() {
+        if (!scrollTicking) {
+          window.requestAnimationFrame(function() {
+            var scrollTop = window.scrollY;
+            var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            var progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+            progressBar.style.width = Math.min(progress, 100) + '%';
+            scrollTicking = false;
+          });
+          scrollTicking = true;
+        }
+      }, { passive: true });
+
+      // 2. 打字机
+      var words = ['数据分析探索者', '全栈开发学习者', 'AI应用实践者'];
+      var typewriterEl = document.getElementById('typewriter-text');
+      var wordIndex = 0, charIndex = 0, isDeleting = false, timer = null;
+
+      function typewriter() {
+        var currentWord = words[wordIndex];
+        if (isDeleting) {
+          typewriterEl.textContent = currentWord.substring(0, charIndex - 1);
+          charIndex--;
+          if (charIndex === 0) {
+            isDeleting = false;
+            wordIndex = (wordIndex + 1) % words.length;
+            timer = setTimeout(typewriter, 400);
+          } else {
+            timer = setTimeout(typewriter, 50);
+          }
+        } else {
+          typewriterEl.textContent = currentWord.substring(0, charIndex + 1);
+          charIndex++;
+          if (charIndex === currentWord.length) {
+            isDeleting = true;
+            timer = setTimeout(typewriter, 2000);
+          } else {
+            timer = setTimeout(typewriter, 80);
+          }
+        }
+      }
+      setTimeout(typewriter, 500);
+
+      // 3. 卡片渐入
+      var cards = document.querySelectorAll('.card-animate');
+      if ('IntersectionObserver' in window) {
+        var observer = new IntersectionObserver(function(entries) {
+          entries.forEach(function(entry) {
+            if (entry.isIntersecting) {
+              var el = entry.target;
+              var delay = parseFloat(el.dataset.delay) || 0;
+              setTimeout(function() {
+                el.classList.add('is-visible');
+              }, delay * 1000);
+              observer.unobserve(el);
+            }
+          });
+        }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
+        cards.forEach(function(card) { observer.observe(card); });
+      } else {
+        cards.forEach(function(card) {
+          card.classList.add('is-visible');
+        });
+      }
+
+      // 4. 背景粒子 — 移动端大幅优化
+      var canvas = document.getElementById('particles-canvas');
+      var ctx = canvas.getContext('2d');
+      var particles = [], animId = null, w, h;
+
+      function resizeCanvas() {
+        w = window.innerWidth;
+        h = window.innerHeight;
+        // 使用 devicePixelRatio 获得清晰渲染，但限制上限避免过度绘制
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        canvas.style.width = w + 'px';
+        canvas.style.height = h + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        isMobile = w < 768;
+        initParticles();
+      }
+
+      function initParticles() {
+        // 移动端大幅减少粒子数
+        var maxParticles = isMobile ? 18 : 80;
+        var baseCount = isMobile ? 10 : 40;
+        var count = Math.min(maxParticles, Math.floor((w * h) / (isMobile ? 40000 : 15000)) + baseCount);
+        particles = [];
+        for (var i = 0; i < count; i++) {
+          particles.push(new Particle());
+        }
+      }
+
+      window.addEventListener('resize', resizeCanvas, { passive: true });
+      resizeCanvas();
+
+      function Particle() { this.reset(); }
+      Particle.prototype.reset = function() {
+        this.x = Math.random() * w;
+        this.y = Math.random() * h;
+        this.size = isMobile ? (Math.random() * 1.5 + 0.6) : (Math.random() * 3 + 1.2);
+        this.vx = (Math.random() - 0.5) * 1.2;
+        this.vy = (Math.random() - 0.5) * 1.2;
+        this.opacity = Math.random() * 0.4 + 0.15;
+        this.color = 'hsla(' + (30 + Math.random() * 20) + ', 50%, 60%, ' + this.opacity + ')';
+      };
+
+      // 移动端：仅墙壁弹射，不做 O(n²) 碰撞检测
+      // 桌面端：保留完整碰撞物理
+      Particle.prototype.update = function(particlesArray) {
+        this.x += this.vx;
+        this.y += this.vy;
+        if (this.x - this.size < 0) { this.x = this.size; this.vx *= -1; }
+        if (this.x + this.size > w) { this.x = w - this.size; this.vx *= -1; }
+        if (this.y - this.size < 0) { this.y = this.size; this.vy *= -1; }
+        if (this.y + this.size > h) { this.y = h - this.size; this.vy *= -1; }
+
+        if (!isMobile) {
+          for (var i = 0; i < particlesArray.length; i++) {
+            var other = particlesArray[i];
+            if (other === this) continue;
+            var dx = other.x - this.x;
+            var dy = other.y - this.y;
+            var dist = Math.sqrt(dx * dx + dy * dy);
+            var minDist = this.size + other.size;
+            if (dist < minDist && dist > 0.001) {
+              var nx = dx / dist;
+              var ny = dy / dist;
+              var dvx = this.vx - other.vx;
+              var dvy = this.vy - other.vy;
+              var dvn = dvx * nx + dvy * ny;
+              if (dvn > 0) continue;
+              this.vx -= dvn * nx;
+              this.vy -= dvn * ny;
+              other.vx += dvn * nx;
+              other.vy += dvn * ny;
+              var overlap = (minDist - dist) * 0.5;
+              this.x -= overlap * nx;
+              this.y -= overlap * ny;
+              other.x += overlap * nx;
+              other.y += overlap * ny;
+            }
+          }
+        }
+      };
+
+      Particle.prototype.draw = function() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+        // 移动端跳过 shadowBlur 以提升性能
+        if (!isMobile && this.size > 2) {
+          ctx.shadowColor = 'rgba(200, 150, 100, 0.1)';
+          ctx.shadowBlur = 10;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      };
+
+      initParticles();
+
+      function drawParticles() {
+        ctx.clearRect(0, 0, w, h);
+        for (var i = 0; i < particles.length; i++) {
+          particles[i].update(particles);
+        }
+        for (var j = 0; j < particles.length; j++) {
+          particles[j].draw();
+        }
+        animId = requestAnimationFrame(drawParticles);
+      }
+
+      document.addEventListener('visibilitychange', function() {
+        if (document.hidden) {
+          if (animId) { cancelAnimationFrame(animId); animId = null; }
+        } else {
+          if (!animId) drawParticles();
+        }
+      });
+
+      drawParticles();
+
+      // 5. 动态枫叶
+      var leafContainer = document.querySelector('.falling-leaves');
+      if (leafContainer) {
+        var leafCount = window.innerWidth < 380 ? 0 : (window.innerWidth < 768 ? 10 : 35);
+        var emojis = ['🍁', '🍂'];
+        for (var i = 0; i < leafCount; i++) {
+          var span = document.createElement('span');
+          var emoji = emojis[Math.floor(Math.random() * emojis.length)];
+          span.textContent = emoji;
+          span.style.left = (Math.random() * 100) + '%';
+          var duration = 12 + Math.random() * 18;
+          span.style.animationDuration = duration + 's';
+          span.style.animationDelay = (Math.random() * 25) + 's';
+          var size = 1.4 + Math.random() * 2.2;
+          span.style.fontSize = size + 'rem';
+          span.style.opacity = 0.6 + Math.random() * 0.4;
+          leafContainer.appendChild(span);
+        }
+      }
+
+      // 6. 彩带 + 气泡
+      var confettiCanvas = document.getElementById('confetti-canvas');
+      var confettiCtx = confettiCanvas.getContext('2d');
+      var confettiPieces = [], confettiAnimId = null;
+
+      function resizeConfetti() {
+        confettiCanvas.width = window.innerWidth * dpr;
+        confettiCanvas.height = window.innerHeight * dpr;
+        confettiCanvas.style.width = window.innerWidth + 'px';
+        confettiCanvas.style.height = window.innerHeight + 'px';
+        confettiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeConfetti, { passive: true });
+      resizeConfetti();
+
+      function ConfettiPiece(x, y) {
+        this.x = x; this.y = y;
+        var colors = ['#f0d5b0', '#dbaa7a', '#b5835a', '#f0a070', '#e8c090', '#ffd8b0', '#ffb07c'];
+        this.color = colors[Math.floor(Math.random() * colors.length)];
+        this.size = Math.random() * 8 + 4;
+        this.speedX = (Math.random() - 0.5) * 12;
+        this.speedY = -Math.random() * 14 - 4;
+        this.gravity = 0.25;
+        this.rotation = Math.random() * 360;
+        this.rotSpeed = (Math.random() - 0.5) * 10;
+        this.life = 1;
+        this.decay = Math.random() * 0.008 + 0.005;
+        this.shape = Math.random() > 0.5 ? 'rect' : 'circle';
+      }
+      ConfettiPiece.prototype.update = function() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        this.speedY += this.gravity;
+        this.rotation += this.rotSpeed;
+        this.life -= this.decay;
+        return this.life > 0;
+      };
+      ConfettiPiece.prototype.draw = function(ctx) {
+        ctx.save();
+        ctx.globalAlpha = this.life * 0.9;
+        ctx.translate(this.x, this.y);
+        ctx.rotate((this.rotation * Math.PI) / 180);
+        ctx.fillStyle = this.color;
+        if (this.shape === 'rect') {
+          ctx.fillRect(-this.size / 2, -this.size / 4, this.size, this.size / 2);
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, this.size / 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+
+      function fireConfetti(x, y) {
+        if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+        confettiPieces = [];
+        // 移动端减少彩带数量
+        var count = isMobile ? (40 + Math.floor(Math.random() * 20)) : (80 + Math.floor(Math.random() * 40));
+        for (var i = 0; i < count; i++) {
+          var cx = x + (Math.random() - 0.5) * 30;
+          var cy = y + (Math.random() - 0.5) * 20 - 10;
+          confettiPieces.push(new ConfettiPiece(cx, cy));
+        }
+        function animateConfetti() {
+          confettiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          var alive = false;
+          confettiPieces.forEach(function(p) {
+            if (p.update()) { p.draw(confettiCtx); alive = true; }
+          });
+          if (alive) {
+            confettiAnimId = requestAnimationFrame(animateConfetti);
+          } else {
+            confettiCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+            confettiAnimId = null;
+          }
+        }
+        animateConfetti();
+      }
+
+      var toastEl = document.getElementById('toast-bubble');
+      var toastTimer = null;
+      function showToast(message, emoji) {
+        toastEl.textContent = (emoji || '✨') + ' ' + message;
+        toastEl.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function() {
+          toastEl.classList.remove('show');
+        }, 2200);
+      }
+
+      function triggerGreet(e) {
+        var cx = (e.clientX || e.touches && e.touches[0].clientX) || window.innerWidth / 2;
+        var cy = (e.clientY || e.touches && e.touches[0].clientY) || window.innerHeight / 2;
+        fireConfetti(cx, cy);
+        showToast('你好呀！很高兴见到你 👋', '🌟');
+      }
+
+      function triggerCopyEmail(e) {
+        var email = '2175679295@qq.com';
+        var doCopy = function() {
+          var cx = (e.clientX || e.touches && e.touches[0].clientX) || window.innerWidth / 2;
+          var cy = (e.clientY || e.touches && e.touches[0].clientY) || window.innerHeight / 2;
+          fireConfetti(cx, cy);
+          showToast('邮箱已复制到剪贴板 📋', '📧');
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(email).then(doCopy).catch(function() {
+            fallbackCopy(email, e);
+          });
+        } else {
+          fallbackCopy(email, e);
+        }
+      }
+
+      function fallbackCopy(text, e) {
+        var textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          var cx = e.clientX || window.innerWidth / 2;
+          var cy = e.clientY || window.innerHeight / 2;
+          fireConfetti(cx, cy);
+          showToast('邮箱已复制到剪贴板 📋', '📧');
+        } catch (err) {
+          showToast('复制失败，请手动复制 😅', '⚠️');
+        }
+        document.body.removeChild(textarea);
+      }
+
+      var greetBtns = document.querySelectorAll('#btn-greet, #btn-greet-2');
+      var copyBtns = document.querySelectorAll('#btn-copy-email, #btn-copy-email-2');
+      greetBtns.forEach(function(btn) { btn.addEventListener('click', triggerGreet); });
+      copyBtns.forEach(function(btn) { btn.addEventListener('click', triggerCopyEmail); });
+
+      // 降级保障
+      window.addEventListener('load', function() {
+        cards.forEach(function(card) {
+          setTimeout(function() {
+            if (!card.classList.contains('is-visible')) {
+              card.classList.add('is-visible');
+            }
+          }, 1500);
+        });
+        progressBar.style.width = '0%';
+      });
+
+      // 清理
+      window.addEventListener('beforeunload', function() {
+        if (animId) cancelAnimationFrame(animId);
+        if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+        if (timer) clearTimeout(timer);
+      });
+
+    })();
+  </script>
+
+</body>
+</html>
